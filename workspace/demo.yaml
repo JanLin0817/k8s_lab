@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-hostpath
+spec:
+  storageClassName: local-pv
+  capacity:
+    storage: 500Mi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /mnt/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-local
+spec:
+  storageClassName: local-pv
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: demo
+spec:
+  containers:
+  - name: nginx-container
+    image: nginx
+    ports:
+    - containerPort: 80
+    volumeMounts:
+    - mountPath: /usr/share/nginx/html
+      name: persistent-storage
+  
+  - name: ubuntu-curl
+    image: ubuntu
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        apt-get update && apt-get install -y curl
+        while true; do
+          curl -s localhost:80 || echo "Failed to connect"
+          sleep 10
+        done
+    volumeMounts:
+    - mountPath: /data
+      name: persistent-storage
+  
+  volumes:
+  - name: persistent-storage
+    persistentVolumeClaim:
+      claimName: pvc-local
